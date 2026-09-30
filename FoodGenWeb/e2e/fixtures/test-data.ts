@@ -3,6 +3,24 @@
  * These correspond to the test accounts and data in the manual testing checklist.
  */
 
+/**
+ * Fixed accounts seeded idempotently by e2e/global-setup.ts
+ * (seedEmulatorAuthUsers). Keep the emails identical to that file; tests must
+ * NOT invent timestamped variants or global setup can't guarantee they exist.
+ */
+export const SEEDED_AUTH_USERS = {
+  repeat: {
+    name: 'E2E Repeat User',
+    email: 'e2e-auth-fixed@test.foodgen.app',
+    password: 'TestPass123!',
+  },
+  reset: {
+    name: 'E2E Reset User',
+    email: 'e2e-reset@test.foodgen.app',
+    password: 'TestPass123!',
+  },
+};
+
 export const TEST_USERS = {
   admin: {
     name: 'E2E Admin',

@@ -2,7 +2,7 @@
 
 > **Framework:** Playwright
 > **Location:** `FoodGenWeb/e2e/`
-> **Status:** Suite is **green** — 97 E2E tests across 11 spec files (94 passed / 0 failed / 3 intentionally skipped) on Chromium against the local Firebase emulator; 485 tests collect across all 5 browser projects. Unit suite: **222 passing**. See [Current Coverage](#current-coverage).
+> **Status:** Suite is **green** — 97 E2E tests across 11 spec files (**97 passed / 0 failed / 0 skipped**) on Chromium against the local Firebase emulator; 485 tests collect across all 5 browser projects. Unit suite: **222 passing**. See [Current Coverage](#current-coverage).
 > **Note:** Tests require Firebase connectivity to execute fully. See [Prerequisites](#prerequisites) below.
 
 ---
@@ -225,9 +225,9 @@ Tests are organized by feature and mapped to the [Manual UI Testing Checklist](F
 
 | Spec File | Test Cases | Status | Execution |
 |-----------|-----------|--------|-----------|
-| `auth/signup.spec.ts` | TC-AUTH-001 to 006 | ✅ Validated (5 pass, 1 skip) | 🔥 Requires Firebase |
-| `auth/login.spec.ts` | TC-AUTH-007 to 010 | ✅ Validated (3 pass, 1 skip) | 🔥 Requires Firebase |
-| `auth/forgot-password.spec.ts` | TC-AUTH-011 to 015 | ✅ Validated (3 pass, 1 skip) | 🔥 Requires Firebase |
+| `auth/signup.spec.ts` | TC-AUTH-001 to 006 | ✅ Validated (6/6) | 🔥 Requires Firebase |
+| `auth/login.spec.ts` | TC-AUTH-007 to 010 | ✅ Validated (4/4) | 🔥 Requires Firebase |
+| `auth/forgot-password.spec.ts` | TC-AUTH-011 to 015 | ✅ Validated (4/4) | 🔥 Requires Firebase |
 | `dashboard/create-household.spec.ts` | TC-DASH-001 to 006 | ✅ Validated (5/5) | 🔥 Requires Firebase |
 | `dashboard/join-household.spec.ts` | TC-DASH-007 to 010, 019 | ✅ Validated (3/3) | 🔥 Requires Firebase |
 | `meal-planning/day-page.spec.ts` | TC-DAY-001 to 038 | ✅ Validated (11/11) | 🔥 Requires Firebase |
@@ -236,10 +236,10 @@ Tests are organized by feature and mapped to the [Manual UI Testing Checklist](F
 | `add-meal.spec.ts` | TC-ADD-001 to 030 | ✅ Validated (24/24) | ✅ Chromium vs Firebase emulator |
 | `settings.spec.ts` | TC-SET-001 to 011 | ✅ Validated (7/7) | ✅ Chromium vs Firebase emulator |
 | `household-management.spec.ts` | TC-MGMT-001 to 014 | ✅ Validated (10/10) | ✅ Chromium vs Firebase emulator |
-| **Total** | **159 documented TC IDs** | **97 automated → 94 pass / 3 intentional skips** | **485 collected = 97 × 5 browsers** |
+| **Total** | **159 documented TC IDs** | **97 automated → 97 pass / 0 skips** | **485 collected = 97 × 5 browsers** |
 
 > 🔥 = Requires Firebase to be connected (see [Prerequisites](#prerequisites))
-> ℹ️ The 3 skips are static `test.skip()` markers in the auth specs (`TC-AUTH-006`, `TC-AUTH-007`, `TC-AUTH-011`): each needs a pre-existing Firebase Auth user (or outbound reset email) that the current fixtures do not seed.
+> ℹ️ The former 3 auth skips (`TC-AUTH-006`, `TC-AUTH-007`, `TC-AUTH-011`) were unskipped by seeding fixed Auth accounts idempotently in `e2e/global-setup.ts` (`SEEDED_AUTH_USERS` in `e2e/fixtures/test-data.ts`) — no `test.skip()` markers remain in the suite.
 
 ### Test Naming Convention
 
@@ -443,9 +443,9 @@ expect(await management.memberItems.count()).toBeGreaterThanOrEqual(1);
 
 Playwright specs are named `*.spec.ts`, which is inside Vitest default include globs. Running `npm run test:run` then executes Playwright specs in Vitest and explodes. Vitest is therefore scoped to `src/**` via `test.include` / `test.exclude` in `vite.config.ts`. Keep that exclude if you ever rename or move specs.
 
-### 7. Emulators are neither started nor waited on by Playwright
+### 7. Emulators are not started by Playwright, but global setup now waits
 
-`webServer` only manages Vite. The Auth (9099) and Firestore (8080) emulators must already be running: `e2e/global-setup.ts` connects to them to seed `referenceMeals` from `src/data/meals.json`, and when that fails it merely logs `Reference-meal seeding failed` and carries on. A cold start therefore surfaces as generate-flow tests that silently produce no meals, not as a clear startup error.
+`webServer` only manages Vite: the Auth (9099) and Firestore (8080) emulators must already be running (`npx firebase emulators:start`). `e2e/global-setup.ts` now polls both emulator health endpoints (up to 60s), then idempotently seeds fixed Auth accounts plus `referenceMeals` from `src/data/meals.json`, and when that fails it merely logs `Reference-meal seeding failed` and carries on. A cold start therefore surfaces as generate-flow tests that silently produce no meals, not as a clear startup error.
 
 **Fix — start the emulators first and wait for them:**
 
@@ -456,6 +456,27 @@ npx firebase emulators:start   # wait for "All emulators ready!" before running 
 > Known gap: global setup does not poll the emulator ports, so it cannot wait for them. A readiness poll (or a `webServer` entry per emulator port) would remove the cold-start flakiness that `retries` currently absorbs.
 
 ---
+
+## Coverage Gaps — Remaining Manual-Only Test Cases
+
+Scripted audit (`docs/FOOD_GEN_MANUAL_UI_TESTING.md` vs `test('TC-…')` in specs): **254 checklist IDs; 97 automated (97 pass); 157 manual-only**. Every spec TC also exists in the checklist.
+
+| Group | Checklist | Automated | Manual-only |
+|-------|-----------|-----------|-------------|
+| AUTH | 18 | 14 | 4 (012 invalid-email reset; 016 loading state; 017 error display; 018 logged-in redirect) |
+| DASH | 20 | 8 | 12 (005 empty name; 008 invalid code; 009 empty code; 011-015 display; 016-017 invites; 018/020 nav + leave) |
+| DAY | 38 | 9 | 29 (suggest-swap/accept/reject flows, search, banners, date-nav edges) |
+| WEEK | 22 | 11 | 11 (modal details, regen edge cases, day-detail nav) |
+| HIST | 18 | 8 | 10 (plan cards, boundaries, view/regenerate variants) |
+| ADD | 30 | 24 | 6 (013/018 last-row guards; 017 remove step; 027/028 auth+error alerts; 030 header save) |
+| SET | 11 | 7 | 4 (004 viewer hides manage; 005 pending badge; 009 sign-out cancel; 011 no-household) |
+| MGMT | 24 | 10 | 14 (001/002 access control; 009/010 join requests; 015-017 activity log; 018-021 history/regen; 022-024 leave/back) |
+| NAV | 16 | 0 | 16 (entire section: nav bar, guards, hash routing) |
+| ROLE | 28 | 0 | 28 (entire section: admin/editor/viewer matrix — highest-risk gap) |
+| ERR | 12 | 0 | 12 (offline/slow-net/timeout, corrupt data, double-click, compat) |
+| UI | 17 | 0 | 17 (responsive/desktop/mobile layout) |
+
+Highest value next: a `role-access.spec.ts` (viewer/editor/admin matrix), then MGMT 009/010 + 015-024, then DASH 016/017 pending invites.
 
 ## CI Integration
 

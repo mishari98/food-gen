@@ -1,36 +1,40 @@
 import { test, expect } from '@playwright/test';
 import { OnboardingPage } from '../../pages/OnboardingPage';
-import { ROUTES, TEST_USERS } from '../../fixtures/test-data';
+import { ROUTES, SEEDED_AUTH_USERS } from '../../fixtures/test-data';
+import { SettingsPage } from '../../pages/SettingsPage';
+import { removeEmulatorBanner, navigateInApp } from '../../fixtures/emulator';
 
 test.describe('Login Flow (TC-AUTH-007 to TC-AUTH-010)', () => {
   let onboarding: OnboardingPage;
 
   test.beforeEach(async ({ page }) => {
+    await removeEmulatorBanner(page);
     onboarding = new OnboardingPage(page);
     await onboarding.goto();
     await onboarding.clickLoginTab();
   });
 
-  test.skip('TC-AUTH-007: Login with valid credentials — redirects to dashboard', async ({ page }) => {
-    // First sign up a user
-    const user = TEST_USERS.admin;
-    await onboarding.clickSignUpTab();
-    await onboarding.signUp(user.name, user.email, user.password);
+  test('TC-AUTH-007: Login with valid credentials — redirects to dashboard', async ({ page }) => {
+    // Seeded by global setup: no signup needed, and the login round-trips the
+    // same persisted emulator account on every run.
+    const user = SEEDED_AUTH_USERS.repeat;
+    await onboarding.login(user.email, user.password);
     await onboarding.expectRedirectedToDashboard();
 
-    // Go to settings and sign out
-    await page.goto('/settings');
-    const { SettingsPage } = await import('../../pages/SettingsPage');
+    // Navigate in-app (hash change, no reload) so auth state is preserved,
+    // then sign out through the real UI (confirm dialog auto-accepted).
+    await navigateInApp(page, ROUTES.settings);
     const settings = new SettingsPage(page);
     await settings.expectOnPage();
-    // Override window.confirm to auto-accept
     await page.evaluate(() => {
       window.confirm = () => true;
     });
     await settings.clickSignOut();
-    await page.waitForURL('/', { timeout: 10000 });
+    // Sign-out navigates to '/' via navigate('/'); the HashRouter renders
+    // that as '/#/' — match the app's actual post-sign-out URL.
+    await expect(page).toHaveURL(/\/$|\/#\/$/);
 
-    // Login with same credentials
+    // Login again with the same credentials
     await onboarding.clickLoginTab();
     await onboarding.login(user.email, user.password);
     await onboarding.expectRedirectedToDashboard();

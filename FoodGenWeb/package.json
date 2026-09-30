@@ -8,6 +8,8 @@
     "dev": "vite",
     "build": "npx vite build",
     "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.app.json --noEmit",
+    "typecheck:e2e": "tsc -p tsconfig.e2e.json",
     "preview": "vite preview",
     "test": "vitest",
     "test:run": "vitest run --reporter=verbose",

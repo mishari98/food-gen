@@ -1,10 +1,13 @@
 import { test, expect } from '@playwright/test';
 import { OnboardingPage } from '../../pages/OnboardingPage';
+import { SEEDED_AUTH_USERS } from '../../fixtures/test-data';
+import { removeEmulatorBanner } from '../../fixtures/emulator';
 
 test.describe('Forgot Password Flow (TC-AUTH-011 to TC-AUTH-014)', () => {
   let onboarding: OnboardingPage;
 
   test.beforeEach(async ({ page }) => {
+    await removeEmulatorBanner(page);
     onboarding = new OnboardingPage(page);
     await onboarding.goto();
     // Forgot password link only appears in Login mode
@@ -13,16 +16,14 @@ test.describe('Forgot Password Flow (TC-AUTH-011 to TC-AUTH-014)', () => {
     await page.waitForTimeout(500);
   });
 
-  test.skip('TC-AUTH-011: Forgot password with valid email shows success message', async () => {
+  test('TC-AUTH-011: Forgot password with valid email shows success message', async () => {
+    // Seeded by global setup: the Auth emulator accepts sendPasswordResetEmail
+    // for a registered address without sending real mail.
     await onboarding.openForgotPassword();
-    await onboarding.forgotPasswordEmailInput.fill('testuser@example.com');
+    await onboarding.forgotPasswordEmailInput.fill(SEEDED_AUTH_USERS.reset.email);
     // Use JS click to submit form
     await onboarding.sendResetLinkButton.evaluate(el => (el as HTMLElement).click());
-    // Wait for success message
-    await onboarding.page.waitForTimeout(3000);
-    const msg = onboarding.page.locator('.onboarding-error').first();
-    await expect(msg).toBeVisible({ timeout: 5000 });
-    await expect(msg).toContainText(/reset|sent/i);
+    await expect(onboarding.successMessage).toBeVisible({ timeout: 10000 });
   });
 
   test('TC-AUTH-013: Forgot password modal cancel closes the modal', async () => {

@@ -191,7 +191,11 @@ test.describe('Add Meal Page (TC-ADD-001 to TC-ADD-030)', () => {
     const breakfast = page.locator('label.checkbox-label').filter({ hasText: /Breakfast/ });
     const wasChecked = await breakfast.locator('input[type="checkbox"]').isChecked();
     await breakfast.click();
-    await expect(breakfast.locator('input[type="checkbox"]')).toBeChecked(!wasChecked);
+    if (wasChecked) {
+      await expect(breakfast.locator('input[type="checkbox"]')).not.toBeChecked();
+    } else {
+      await expect(breakfast.locator('input[type="checkbox"]')).toBeChecked();
+    }
   });
 
   test('TC-ADD-007: Select multiple meal slots', async ({ page }) => {
